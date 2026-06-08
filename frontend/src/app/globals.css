@@ -96,4 +96,110 @@
   .font-mono {
     font-family: var(--font-geist-mono);
   }
+
+  .prose {
+    @apply text-dark-text-secondary leading-relaxed;
+  }
+
+  .prose h1, .prose h2, .prose h3, .prose h4 {
+    @apply text-dark-text font-semibold mt-6 mb-3;
+  }
+
+  .prose h1 { @apply text-2xl; }
+  .prose h2 { @apply text-xl; }
+  .prose h3 { @apply text-lg; }
+
+  .prose p { @apply mb-4; }
+
+  .prose a {
+    @apply text-accent hover:text-accent-hover underline;
+  }
+
+  .prose code {
+    @apply bg-dark-surface-2 px-1.5 py-0.5 rounded text-sm font-mono;
+  }
+
+  .prose pre {
+    @apply bg-dark-surface-2 border border-dark-border rounded-lg p-4 overflow-x-auto mb-4;
+  }
+
+  .prose pre code {
+    @apply bg-transparent p-0;
+  }
+
+  .prose ul, .prose ol {
+    @apply mb-4 pl-6;
+  }
+
+  .prose ul { @apply list-disc; }
+  .prose ol { @apply list-decimal; }
+
+  .prose li { @apply mb-1; }
+
+  .prose blockquote {
+    @apply border-l-4 border-accent pl-4 italic text-dark-text-muted mb-4;
+  }
+
+  .prose table {
+    @apply w-full border-collapse mb-4;
+  }
+
+  .prose th, .prose td {
+    @apply border border-dark-border px-3 py-2 text-left;
+  }
+
+  .prose th {
+    @apply bg-dark-surface-2 font-medium;
+  }
+
+  .prose img {
+    @apply max-w-full rounded-lg;
+  }
+
+  .prose hr {
+    @apply border-dark-border my-6;
+  }
+
+  .light .prose {
+    @apply text-light-text-secondary;
+  }
+
+  .light .prose h1, .light .prose h2, .light .prose h3, .light .prose h4 {
+    @apply text-light-text;
+  }
+
+  .light .prose a {
+    @apply text-sky-600 hover:text-sky-700;
+  }
+
+  .light .prose code {
+    @apply bg-light-surface-2;
+  }
+
+  .light .prose pre {
+    @apply bg-light-surface-2 border-light-border;
+  }
+
+  .light .prose th {
+    @apply bg-light-surface-2;
+  }
+
+  .light .prose blockquote {
+    @apply border-sky-500 text-light-text-muted;
+  }
+
+  .light .prose th, .light .prose td {
+    @apply border-light-border;
+  }
+
+  .sr-only {
+    @apply absolute w-px h-px p-0 -m-px overflow-hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
 }
