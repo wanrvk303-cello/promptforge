@@ -6,8 +6,29 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Sidebar } from "@/components/layout/Sidebar";
 
 export const metadata: Metadata = {
-  title: "PromptForge - AI Prompt Community",
-  description: "A modern community for sharing and discovering AI prompts, workflows, and skills",
+  title: {
+    default: "PromptForge - AI Prompt Community",
+    template: "%s | PromptForge",
+  },
+  description: "A modern community for sharing and discovering AI prompts, workflows, and skills. Ask questions, share tutorials, and learn from experts.",
+  keywords: ["AI prompts", "ChatGPT", "Claude", "LLM", "prompt engineering", "machine learning"],
+  authors: [{ name: "PromptForge" }],
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: "PromptForge",
+    title: "PromptForge - AI Prompt Community",
+    description: "A modern community for sharing and discovering AI prompts, workflows, and skills",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PromptForge - AI Prompt Community",
+    description: "A modern community for sharing and discovering AI prompts, workflows, and skills",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
