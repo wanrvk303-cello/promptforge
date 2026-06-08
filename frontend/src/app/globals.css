@@ -31,6 +31,7 @@
 @layer base {
   html {
     @apply antialiased;
+    font-family: var(--font-geist-sans);
   }
 
   body {
@@ -90,5 +91,9 @@
 
   .light .border-hover {
     @apply border-light-border-hover;
+  }
+
+  .font-mono {
+    font-family: var(--font-geist-mono);
   }
 }
