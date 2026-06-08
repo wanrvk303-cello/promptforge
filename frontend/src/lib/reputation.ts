@@ -23,7 +23,7 @@ export const REPUTATION_GATES = {
 export async function calculateReputation(userId: string): Promise<number> {
   let totalRep = 0;
 
-  const { data: posts } = await insforge
+  const { data: posts } = await insforge.database
     .from("posts")
     .select("upvotes, downvotes")
     .eq("author_id", userId);
@@ -35,7 +35,7 @@ export async function calculateReputation(userId: string): Promise<number> {
     }
   }
 
-  const { data: answers } = await insforge
+  const { data: answers } = await insforge.database
     .from("answers")
     .select("upvotes, downvotes, is_accepted")
     .eq("author_id", userId);
@@ -50,7 +50,7 @@ export async function calculateReputation(userId: string): Promise<number> {
     }
   }
 
-  const { data: votes } = await insforge
+  const { data: votes } = await insforge.database
     .from("votes")
     .select("direction")
     .eq("user_id", userId);
@@ -68,7 +68,7 @@ export async function calculateReputation(userId: string): Promise<number> {
 
 export async function updateReputation(userId: string): Promise<void> {
   const reputation = await calculateReputation(userId);
-  await insforge
+  await insforge.database
     .from("profiles")
     .update({ reputation })
     .eq("id", userId);

@@ -29,13 +29,13 @@ export function AnswerForm({ postId, onAnswerSubmitted }: AnswerFormProps) {
     setLoading(true);
 
     try {
-      const { data: { user } } = await insforge.auth.getUser();
+      const { data: { user } } = await insforge.auth.getCurrentUser();
       if (!user) {
         router.push(`/login?callbackUrl=/questions/${postId}`);
         return;
       }
 
-      const { error: insertError } = await insforge
+      const { error: insertError } = await insforge.database
         .from("answers")
         .insert({
           post_id: postId,
@@ -45,9 +45,9 @@ export function AnswerForm({ postId, onAnswerSubmitted }: AnswerFormProps) {
 
       if (insertError) throw insertError;
 
-      await insforge
+      await insforge.database
         .from("posts")
-        .update({ answer_count: insforge.rpc ? undefined : undefined })
+        .update({ answer_count: insforge.database.rpc ? undefined : undefined })
         .eq("id", postId);
 
       setBody("");

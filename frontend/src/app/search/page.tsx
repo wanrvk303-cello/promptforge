@@ -34,7 +34,7 @@ export default function SearchPage() {
     setLoading(true);
 
     try {
-      let dbQuery = insforge
+      let dbQuery = insforge.database
         .from("posts")
         .select("*")
         .eq("status", "published")
@@ -57,7 +57,7 @@ export default function SearchPage() {
 
         const authorIds = [...new Set(postsData.map((p) => p.author_id))];
         if (authorIds.length > 0) {
-          const { data: authorsData } = await insforge
+          const { data: authorsData } = await insforge.database
             .from("profiles")
             .select("*")
             .in("id", authorIds);

@@ -30,7 +30,7 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
   async function fetchPost() {
     try {
       const { data: postData } = await insforge
-        .from("posts")
+        .database.from("posts")
         .select("*")
         .eq("id", id)
         .single();
@@ -41,7 +41,7 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
         setBody(postData.body);
 
         const { data: tagsData } = await insforge
-          .from("post_tags")
+          .database.from("post_tags")
           .select("tags(name)")
           .eq("post_id", id);
 
@@ -57,13 +57,13 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
   }
 
   async function fetchTags() {
-    const { data } = await insforge.from("tags").select("*").order("name");
+    const { data } = await insforge.database.from("tags").select("*").order("name");
     if (data) setAvailableTags(data);
   }
 
   async function fetchEditHistory() {
     const { data } = await insforge
-      .from("post_edits")
+      .database.from("post_edits")
       .select("*")
       .eq("post_id", id)
       .order("edited_at", { ascending: false });
@@ -87,14 +87,14 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
     setSaving(true);
 
     try {
-      const { data: { user } } = await insforge.auth.getUser();
+      const { data: { user } } = await insforge.auth.getCurrentUser();
       if (!user) {
         router.push("/login");
         return;
       }
 
       if (post?.body !== body) {
-        await insforge.from("post_edits").insert({
+        await insforge.database.from("post_edits").insert({
           post_id: id,
           editor_id: user.id,
           old_body: post?.body || "",
@@ -103,13 +103,13 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
       }
 
       const { error: updateError } = await insforge
-        .from("posts")
+        .database.from("posts")
         .update({ title, body, updated_at: new Date().toISOString() })
         .eq("id", id);
 
       if (updateError) throw updateError;
 
-      await insforge.from("post_tags").delete().eq("post_id", id);
+      await insforge.database.from("post_tags").delete().eq("post_id", id);
 
       const tagInserts = tags.map((tagName) => ({
         post_id: id,
@@ -117,7 +117,7 @@ export default function EditPostPage({ params }: { params: Promise<{ id: string 
       })).filter((t) => t.tag_id);
 
       if (tagInserts.length > 0) {
-        await insforge.from("post_tags").insert(tagInserts);
+        await insforge.database.from("post_tags").insert(tagInserts);
       }
 
       router.push(`/questions/${id}`);

@@ -27,7 +27,7 @@ export function CommentSection({ postId }: CommentSectionProps) {
 
   async function fetchComments() {
     try {
-      const { data: commentsData } = await insforge
+      const { data: commentsData } = await insforge.database
         .from("comments")
         .select("*")
         .eq("post_id", postId)
@@ -38,7 +38,7 @@ export function CommentSection({ postId }: CommentSectionProps) {
 
         const authorIds = [...new Set(commentsData.map((c) => c.author_id))];
         if (authorIds.length > 0) {
-          const { data: authorsData } = await insforge
+          const { data: authorsData } = await insforge.database
             .from("profiles")
             .select("*")
             .in("id", authorIds);
@@ -71,13 +71,13 @@ export function CommentSection({ postId }: CommentSectionProps) {
     setSubmitting(true);
 
     try {
-      const { data: { user } } = await insforge.auth.getUser();
+      const { data: { user } } = await insforge.auth.getCurrentUser();
       if (!user) {
         router.push(`/login?callbackUrl=/questions/${postId}`);
         return;
       }
 
-      const { error: insertError } = await insforge
+      const { error: insertError } = await insforge.database
         .from("comments")
         .insert({
           post_id: postId,

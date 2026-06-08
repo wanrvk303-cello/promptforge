@@ -36,12 +36,12 @@ export default function AskQuestionPage() {
   }, []);
 
   async function fetchTags() {
-    const { data } = await insforge.from("tags").select("*").order("name");
+    const { data } = await insforge.database.from("tags").select("*").order("name");
     if (data) setAvailableTags(data);
   }
 
   async function fetchModels() {
-    const { data } = await insforge.from("model_tags").select("*").order("provider");
+    const { data } = await insforge.database.from("model_tags").select("*").order("provider");
     if (data) setAvailableModels(data);
   }
 
@@ -65,14 +65,14 @@ export default function AskQuestionPage() {
     setLoading(true);
 
     try {
-      const { data: { user } } = await insforge.auth.getUser();
+      const { data: { user } } = await insforge.auth.getCurrentUser();
       if (!user) {
         router.push("/login?callbackUrl=/questions/ask");
         return;
       }
 
       const { data: post, error: postError } = await insforge
-        .from("posts")
+        .database.from("posts")
         .insert({
           title,
           body,
@@ -92,7 +92,7 @@ export default function AskQuestionPage() {
         })).filter((t) => t.tag_id);
 
         if (tagInserts.length > 0) {
-          await insforge.from("post_tags").insert(tagInserts);
+          await insforge.database.from("post_tags").insert(tagInserts);
         }
 
         const modelInserts = modelTags.map((modelName) => ({
@@ -101,7 +101,7 @@ export default function AskQuestionPage() {
         })).filter((m) => m.model_tag_id);
 
         if (modelInserts.length > 0) {
-          await insforge.from("post_model_tags").insert(modelInserts);
+          await insforge.database.from("post_model_tags").insert(modelInserts);
         }
 
         router.push(`/questions/${post.id}`);

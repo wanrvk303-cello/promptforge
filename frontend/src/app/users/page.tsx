@@ -23,7 +23,7 @@ export default function UsersPage() {
   async function fetchUsers() {
     setLoading(true);
     try {
-      let query = insforge
+      let query = insforge.database
         .from("profiles")
         .select("*");
 

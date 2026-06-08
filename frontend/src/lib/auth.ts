@@ -52,9 +52,7 @@ export async function signUpWithEmail(
   const { data, error } = await client.auth.signUp({
     email,
     password,
-    options: {
-      data: metadata,
-    },
+    name: metadata?.full_name || metadata?.username || "",
   });
   return { data, error };
 }
@@ -82,6 +80,6 @@ export async function resetPassword(client: ReturnType<typeof createClient>, ema
 }
 
 export async function getCurrentUser(client: ReturnType<typeof createClient>) {
-  const { data: { user }, error } = await client.auth.getUser();
+  const { data: { user }, error } = await client.auth.getCurrentUser();
   return { user, error };
 }

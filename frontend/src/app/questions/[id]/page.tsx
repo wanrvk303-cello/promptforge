@@ -34,7 +34,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
   }, [id]);
 
   async function getCurrentUser() {
-    const { data: { user } } = await insforge.auth.getUser();
+    const { data: { user } } = await insforge.auth.getCurrentUser();
     if (user) {
       setCurrentUserId(user.id);
       fetchUserVotes(user.id);
@@ -43,7 +43,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
 
   async function fetchPost() {
     try {
-      const { data: postData } = await insforge
+      const { data: postData } = await insforge.database
         .from("posts")
         .select("*")
         .eq("id", id)
@@ -52,7 +52,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
       if (postData) {
         setPost(postData);
 
-        const { data: authorData } = await insforge
+        const { data: authorData } = await insforge.database
           .from("profiles")
           .select("*")
           .eq("id", postData.author_id)
@@ -60,9 +60,9 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
 
         if (authorData) setAuthor(authorData);
 
-        await insforge.rpc("increment_view_count", { post_id: id });
+        await insforge.database.rpc("increment_view_count", { post_id: id });
 
-        const { data: tagsData } = await insforge
+        const { data: tagsData } = await insforge.database
           .from("post_tags")
           .select("tags(*)")
           .eq("post_id", id);
@@ -71,7 +71,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
           setTags(tagsData.map((t: any) => t.tags).filter(Boolean));
         }
 
-        const { data: modelsData } = await insforge
+        const { data: modelsData } = await insforge.database
           .from("post_model_tags")
           .select("model_tags(*)")
           .eq("post_id", id);
@@ -90,7 +90,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
   }
 
   async function fetchAnswers() {
-    const { data: answersData } = await insforge
+    const { data: answersData } = await insforge.database
       .from("answers")
       .select("*")
       .eq("post_id", id)
@@ -102,7 +102,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
 
       const authorIds = [...new Set(answersData.map((a) => a.author_id))];
       if (authorIds.length > 0) {
-        const { data: authorsData } = await insforge
+        const { data: authorsData } = await insforge.database
           .from("profiles")
           .select("*")
           .in("id", authorIds);
@@ -119,7 +119,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
   }
 
   async function fetchUserVotes(userId: string) {
-    const { data: postVote } = await insforge
+    const { data: postVote } = await insforge.database
       .from("votes")
       .select("direction")
       .eq("user_id", userId)
@@ -130,7 +130,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
       setUserVote(postVote.direction === "up" ? 1 : -1);
     }
 
-    const { data: answerVotesData } = await insforge
+    const { data: answerVotesData } = await insforge.database
       .from("votes")
       .select("answer_id, direction")
       .eq("user_id", userId)
@@ -152,13 +152,13 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
 
     try {
       if (value === 0) {
-        await insforge
+        await insforge.database
           .from("votes")
           .delete()
           .eq("user_id", currentUserId)
           .eq(type === "post" ? "post_id" : "answer_id", targetId);
       } else {
-        await insforge
+        await insforge.database
           .from("votes")
           .upsert({
             user_id: currentUserId,
@@ -183,12 +183,12 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
     if (!currentUserId || currentUserId !== post?.author_id) return;
 
     try {
-      await insforge
+      await insforge.database
         .from("answers")
         .update({ is_accepted: true })
         .eq("id", answerId);
 
-      await insforge
+      await insforge.database
         .from("posts")
         .update({ accepted_answer_id: answerId, is_resolved: true })
         .eq("id", id);

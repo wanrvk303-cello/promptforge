@@ -22,7 +22,7 @@ export default function HomePage() {
     setLoading(true);
     try {
       let query = insforge
-        .from("posts")
+        .database.from("posts")
         .select("*")
         .eq("status", "published");
 
@@ -44,7 +44,7 @@ export default function HomePage() {
         const authorIds = [...new Set(postsData.map((p) => p.author_id))];
         if (authorIds.length > 0) {
           const { data: authorsData } = await insforge
-            .from("profiles")
+            .database.from("profiles")
             .select("*")
             .in("id", authorIds);
 

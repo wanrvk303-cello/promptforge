@@ -25,14 +25,14 @@ export default function AdminPage() {
   }, [filter]);
 
   async function checkAuth() {
-    const { data: { user } } = await insforge.auth.getUser();
+    const { data: { user } } = await insforge.auth.getCurrentUser();
     if (!user) {
       router.push("/login?callbackUrl=/admin");
       return;
     }
 
     const { data: profile } = await insforge
-      .from("profiles")
+      .database.from("profiles")
       .select("*")
       .eq("id", user.id)
       .single();
@@ -46,7 +46,7 @@ export default function AdminPage() {
     setLoading(true);
     try {
       let query = insforge
-        .from("posts")
+        .database.from("posts")
         .select("*");
 
       if (filter === "recent") {
@@ -63,7 +63,7 @@ export default function AdminPage() {
         const authorIds = [...new Set(postsData.map((p) => p.author_id))];
         if (authorIds.length > 0) {
           const { data: authorsData } = await insforge
-            .from("profiles")
+            .database.from("profiles")
             .select("*")
             .in("id", authorIds);
 
@@ -88,7 +88,7 @@ export default function AdminPage() {
 
     try {
       await insforge
-        .from("posts")
+        .database.from("posts")
         .update({ status: "removed" })
         .eq("id", postId);
 
@@ -101,7 +101,7 @@ export default function AdminPage() {
   async function handleRestorePost(postId: string) {
     try {
       await insforge
-        .from("posts")
+        .database.from("posts")
         .update({ status: "published" })
         .eq("id", postId);
 

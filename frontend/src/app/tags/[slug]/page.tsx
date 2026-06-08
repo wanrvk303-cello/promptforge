@@ -19,7 +19,7 @@ export default function TagDetailPage({ params }: { params: Promise<{ slug: stri
 
   async function fetchData() {
     try {
-      const { data: tagData } = await insforge
+      const { data: tagData } = await insforge.database
         .from("tags")
         .select("*")
         .eq("name", slug)
@@ -28,7 +28,7 @@ export default function TagDetailPage({ params }: { params: Promise<{ slug: stri
       if (tagData) {
         setTag(tagData);
 
-        const { data: postTags } = await insforge
+        const { data: postTags } = await insforge.database
           .from("post_tags")
           .select("post_id")
           .eq("tag_id", tagData.id);
@@ -36,7 +36,7 @@ export default function TagDetailPage({ params }: { params: Promise<{ slug: stri
         if (postTags && postTags.length > 0) {
           const postIds = postTags.map((pt) => pt.post_id);
 
-          const { data: postsData } = await insforge
+          const { data: postsData } = await insforge.database
             .from("posts")
             .select("*")
             .in("id", postIds)
@@ -48,7 +48,7 @@ export default function TagDetailPage({ params }: { params: Promise<{ slug: stri
 
             const authorIds = [...new Set(postsData.map((p) => p.author_id))];
             if (authorIds.length > 0) {
-              const { data: authorsData } = await insforge
+              const { data: authorsData } = await insforge.database
                 .from("profiles")
                 .select("*")
                 .in("id", authorIds);

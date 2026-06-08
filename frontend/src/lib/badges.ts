@@ -50,22 +50,22 @@ export const badgeConditions: BadgeCondition[] = [
 ];
 
 export async function getUserStats(userId: string): Promise<UserStats> {
-  const { data: posts } = await insforge
+  const { data: posts } = await insforge.database
     .from("posts")
     .select("upvotes, downvotes, view_count")
     .eq("author_id", userId);
 
-  const { data: answers } = await insforge
+  const { data: answers } = await insforge.database
     .from("answers")
     .select("upvotes, downvotes")
     .eq("author_id", userId);
 
-  const { data: votes } = await insforge
+  const { data: votes } = await insforge.database
     .from("votes")
     .select("id")
     .eq("user_id", userId);
 
-  const { data: profile } = await insforge
+  const { data: profile } = await insforge.database
     .from("profiles")
     .select("reputation")
     .eq("id", userId)
@@ -96,7 +96,7 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
   const stats = await getUserStats(userId);
   const awardedBadges: string[] = [];
 
-  const { data: existingBadges } = await insforge
+  const { data: existingBadges } = await insforge.database
     .from("user_badges")
     .select("badge_id, badges(name)")
     .eq("user_id", userId);
@@ -105,7 +105,7 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
     existingBadges?.map((eb: any) => eb.badges?.name) || []
   );
 
-  const { data: allBadges } = await insforge
+  const { data: allBadges } = await insforge.database
     .from("badges")
     .select("*");
 
@@ -117,7 +117,7 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
     if (condition.check(stats)) {
       const badge = allBadges.find((b: any) => b.name === condition.name);
       if (badge) {
-        await insforge
+        await insforge.database
           .from("user_badges")
           .insert({ user_id: userId, badge_id: badge.id });
         awardedBadges.push(condition.name);

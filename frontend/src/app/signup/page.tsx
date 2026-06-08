@@ -41,14 +41,15 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const { error } = await signUpWithEmail(insforge, email, password, {
+      const { data, error } = await signUpWithEmail(insforge, email, password, {
         username,
         full_name: username,
       });
 
       if (error) {
         setError(error.message || "Failed to create account");
-      } else {
+      } else if (data?.user) {
+        await insforge.auth.setProfile({ username, display_name: username });
         setSuccess("Check your email for a verification link!");
       }
     } catch {

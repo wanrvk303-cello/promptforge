@@ -10,7 +10,7 @@ export async function getPosts(options: {
 } = {}) {
   const { contentType, tag, sortBy = "newest", limit = 20, offset = 0 } = options;
 
-  let query = insforge
+  let query = insforge.database
     .from("posts")
     .select("*")
     .eq("status", "published")
@@ -34,7 +34,7 @@ export async function getPosts(options: {
 }
 
 export async function getPostById(id: string) {
-  return insforge
+  return insforge.database
     .from("posts")
     .select("*")
     .eq("id", id)
@@ -42,7 +42,7 @@ export async function getPostById(id: string) {
 }
 
 export async function getUserById(id: string) {
-  return insforge
+  return insforge.database
     .from("profiles")
     .select("*")
     .eq("id", id)
@@ -50,7 +50,7 @@ export async function getUserById(id: string) {
 }
 
 export async function getUserByUsername(username: string) {
-  return insforge
+  return insforge.database
     .from("profiles")
     .select("*")
     .eq("username", username)
@@ -59,7 +59,7 @@ export async function getUserByUsername(username: string) {
 
 export async function getTags(options: { limit?: number; offset?: number } = {}) {
   const { limit = 50, offset = 0 } = options;
-  return insforge
+  return insforge.database
     .from("tags")
     .select("*")
     .order("post_count", { ascending: false })
@@ -67,7 +67,7 @@ export async function getTags(options: { limit?: number; offset?: number } = {})
 }
 
 export async function getTagByName(name: string) {
-  return insforge
+  return insforge.database
     .from("tags")
     .select("*")
     .eq("name", name)
@@ -75,14 +75,14 @@ export async function getTagByName(name: string) {
 }
 
 export async function getModelTags() {
-  return insforge
+  return insforge.database
     .from("model_tags")
     .select("*")
     .order("provider", { ascending: true });
 }
 
 export async function getAnswersByPostId(postId: string) {
-  return insforge
+  return insforge.database
     .from("answers")
     .select("*")
     .eq("post_id", postId)
@@ -91,7 +91,7 @@ export async function getAnswersByPostId(postId: string) {
 }
 
 export async function getCommentsByPostId(postId: string) {
-  return insforge
+  return insforge.database
     .from("comments")
     .select("*")
     .eq("post_id", postId)
@@ -99,7 +99,7 @@ export async function getCommentsByPostId(postId: string) {
 }
 
 export async function getUserVote(userId: string, postId?: string, answerId?: string) {
-  let query = insforge
+  let query = insforge.database
     .from("votes")
     .select("*")
     .eq("user_id", userId);
@@ -115,14 +115,14 @@ export async function getUserVote(userId: string, postId?: string, answerId?: st
 }
 
 export async function getPostTags(postId: string) {
-  return insforge
+  return insforge.database
     .from("post_tags")
     .select("tags(*)")
     .eq("post_id", postId);
 }
 
 export async function getPostModelTags(postId: string) {
-  return insforge
+  return insforge.database
     .from("post_model_tags")
     .select("model_tags(*)")
     .eq("post_id", postId);
@@ -136,7 +136,7 @@ export async function searchPosts(query: string, options: {
 } = {}) {
   const { contentType, tag, sortBy = "newest", limit = 20 } = options;
 
-  let dbQuery = insforge
+  let dbQuery = insforge.database
     .from("posts")
     .select("*")
     .eq("status", "published")
@@ -157,7 +157,7 @@ export async function searchPosts(query: string, options: {
 }
 
 export async function incrementViewCount(postId: string) {
-  return insforge.rpc("increment_view_count", { post_id: postId });
+  return insforge.database.rpc("increment_view_count", { post_id: postId });
 }
 
 export async function createPost(post: {
@@ -166,7 +166,7 @@ export async function createPost(post: {
   content_type: string;
   author_id: string;
 }) {
-  return insforge
+  return insforge.database
     .from("posts")
     .insert(post)
     .select()
@@ -178,7 +178,7 @@ export async function createAnswer(answer: {
   author_id: string;
   body: string;
 }) {
-  return insforge
+  return insforge.database
     .from("answers")
     .insert(answer)
     .select()
@@ -190,7 +190,7 @@ export async function createComment(comment: {
   author_id: string;
   body: string;
 }) {
-  return insforge
+  return insforge.database
     .from("comments")
     .insert(comment)
     .select()
@@ -203,7 +203,7 @@ export async function vote(data: {
   answer_id?: string;
   direction: "up" | "down";
 }) {
-  return insforge
+  return insforge.database
     .from("votes")
     .upsert(data, { onConflict: "user_id,post_id,answer_id" })
     .select()
@@ -211,12 +211,12 @@ export async function vote(data: {
 }
 
 export async function acceptAnswer(answerId: string, postId: string) {
-  await insforge
+  await insforge.database
     .from("answers")
     .update({ is_accepted: true })
     .eq("id", answerId);
 
-  return insforge
+  return insforge.database
     .from("posts")
     .update({ accepted_answer_id: answerId, is_resolved: true })
     .eq("id", postId);

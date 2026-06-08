@@ -24,13 +24,13 @@ export default function SettingsPage() {
 
   async function fetchUser() {
     try {
-      const { data: { user: authUser } } = await insforge.auth.getUser();
+      const { data: { user: authUser } } = await insforge.auth.getCurrentUser();
       if (!authUser) {
         router.push("/login?callbackUrl=/settings");
         return;
       }
 
-      const { data: profileData } = await insforge
+      const { data: profileData } = await insforge.database
         .from("profiles")
         .select("*")
         .eq("id", authUser.id)
@@ -63,7 +63,7 @@ export default function SettingsPage() {
     setSaving(true);
 
     try {
-      const { error: updateError } = await insforge
+      const { error: updateError } = await insforge.database
         .from("profiles")
         .update({
           display_name: displayName,

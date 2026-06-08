@@ -25,7 +25,7 @@ export default function TagsPage() {
 
   async function fetchTags() {
     try {
-      const { data } = await insforge
+      const { data } = await insforge.database
         .from("tags")
         .select("*")
         .order("post_count", { ascending: false });

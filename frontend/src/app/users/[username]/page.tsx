@@ -26,7 +26,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
   async function fetchUserProfile() {
     try {
-      const { data: userData } = await insforge
+      const { data: userData } = await insforge.database
         .from("profiles")
         .select("*")
         .eq("username", username)
@@ -35,7 +35,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
       if (userData) {
         setUser(userData);
 
-        const { data: postsData } = await insforge
+        const { data: postsData } = await insforge.database
           .from("posts")
           .select("*")
           .eq("author_id", userData.id)
@@ -44,7 +44,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
         if (postsData) setPosts(postsData);
 
-        const { data: badgesData } = await insforge
+        const { data: badgesData } = await insforge.database
           .from("user_badges")
           .select("*, badges(*)")
           .eq("user_id", userData.id);

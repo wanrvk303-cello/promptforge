@@ -10,7 +10,7 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     const handleAuth = async () => {
-      const { data: { session } } = await insforge.auth.getSession();
+      const { data: { session } } = await insforge.auth.refreshSession();
 
       if (session) {
         router.push("/");
