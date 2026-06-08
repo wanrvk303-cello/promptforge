@@ -1,180 +1,310 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, use } from "react";
+import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { VoteButton } from "@/components/ui/VoteButton";
 import { Tag } from "@/components/ui/Tag";
-import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/components/ui/Avatar";
+import { AnswerList } from "@/components/answers/AnswerList";
+import { AnswerForm } from "@/components/answers/AnswerForm";
+import { CommentSection } from "@/components/comments/CommentSection";
 import { formatRelativeTime } from "@/lib/utils";
+import insforge from "@/lib/insforge";
+import type { Post, User, Answer, Tag as TagType, ModelTag } from "@/types";
 
-const mockQuestion = {
-  id: "1",
-  title: "How to structure prompts for manufacturing quality control?",
-  body: `I'm trying to use GPT-4 to analyze production line images for defects. The current approach I'm using gives inconsistent results - sometimes it identifies minor scratches, other times it misses obvious dents.
+export default function QuestionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const [post, setPost] = useState<Post | null>(null);
+  const [author, setAuthor] = useState<User | null>(null);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [answerAuthors, setAnswerAuthors] = useState<Record<string, User>>({});
+  const [tags, setTags] = useState<TagType[]>([]);
+  const [modelTags, setModelTags] = useState<ModelTag[]>([]);
+  const [userVote, setUserVote] = useState<-1 | 0 | 1>(0);
+  const [answerVotes, setAnswerVotes] = useState<Record<string, -1 | 0 | 1>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-**My current prompt:**
-\`\`\`
-Analyze this image from a production line. Identify any defects or quality issues. Report your findings.
-\`\`\`
+  useEffect(() => {
+    fetchPost();
+    getCurrentUser();
+  }, [id]);
 
-**What I need:**
-- Consistent defect classification
-- Confidence scores for each finding
-- Structured output format (JSON preferred)
+  async function getCurrentUser() {
+    const { data: { user } } = await insforge.auth.getUser();
+    if (user) {
+      setCurrentUserId(user.id);
+      fetchUserVotes(user.id);
+    }
+  }
 
-Has anyone built effective prompt chains for this kind of industrial inspection task?`,
-  author: "Sarah Chen",
-  author_reputation: 2450,
-  tags: ["manufacturing", "gpt-4", "quality-control"],
-  upvotes: 42,
-  downvotes: 3,
-  view_count: 234,
-  created_at: "2026-06-07T10:30:00Z",
-};
+  async function fetchPost() {
+    try {
+      const { data: postData } = await insforge
+        .from("posts")
+        .select("*")
+        .eq("id", id)
+        .single();
 
-const mockAnswers = [
-  {
-    id: "a1",
-    body: `I've worked on similar problems in automotive manufacturing. The key is to break down the analysis into structured steps:
+      if (postData) {
+        setPost(postData);
 
-\`\`\`
-Step 1: Identify the product type and surface area
-Step 2: Scan for specific defect categories (scratches, dents, discoloration, misalignment)
-Step 3: For each defect found, classify severity (minor/moderate/major)
-Step 4: Provide bounding box coordinates
-Step 5: Assign confidence score (0-100%)
-\`\`\`
+        const { data: authorData } = await insforge
+          .from("profiles")
+          .select("*")
+          .eq("id", postData.author_id)
+          .single();
 
-Then use JSON output mode to get structured data. This approach gave us 94% consistency across 10,000 images.`,
-    author: "Mike Thompson",
-    author_reputation: 5230,
-    upvotes: 28,
-    downvotes: 1,
-    is_accepted: true,
-    created_at: "2026-06-07T11:45:00Z",
-  },
-  {
-    id: "a2",
-    body: `Adding to Mike's answer - we found that including examples in the prompt dramatically improved consistency. Here's our template:
+        if (authorData) setAuthor(authorData);
 
-**System prompt:** You are a quality control expert specializing in [industry]. You MUST output JSON with the following schema...
+        await insforge.rpc("increment_view_count", { post_id: id });
 
-**Few-shot examples:** Include 3-5 examples of different defect types with correct classifications.
+        const { data: tagsData } = await insforge
+          .from("post_tags")
+          .select("tags(*)")
+          .eq("post_id", id);
 
-**Temperature:** Set to 0.1 for maximum consistency.
+        if (tagsData) {
+          setTags(tagsData.map((t: any) => t.tags).filter(Boolean));
+        }
 
-This combination reduced our variance by 60%.`,
-    author: "Lisa Park",
-    author_reputation: 3180,
-    upvotes: 15,
-    downvotes: 0,
-    is_accepted: false,
-    created_at: "2026-06-07T14:20:00Z",
-  },
-];
+        const { data: modelsData } = await insforge
+          .from("post_model_tags")
+          .select("model_tags(*)")
+          .eq("post_id", id);
 
-export default function QuestionDetailPage() {
-  const [newAnswer, setNewAnswer] = useState("");
+        if (modelsData) {
+          setModelTags(modelsData.map((m: any) => m.model_tags).filter(Boolean));
+        }
+
+        fetchAnswers();
+      }
+    } catch (err) {
+      console.error("Failed to fetch post:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchAnswers() {
+    const { data: answersData } = await insforge
+      .from("answers")
+      .select("*")
+      .eq("post_id", id)
+      .order("is_accepted", { ascending: false })
+      .order("upvotes", { ascending: false });
+
+    if (answersData) {
+      setAnswers(answersData);
+
+      const authorIds = [...new Set(answersData.map((a) => a.author_id))];
+      if (authorIds.length > 0) {
+        const { data: authorsData } = await insforge
+          .from("profiles")
+          .select("*")
+          .in("id", authorIds);
+
+        if (authorsData) {
+          const authorsMap = authorsData.reduce((acc, author) => {
+            acc[author.id] = author;
+            return acc;
+          }, {} as Record<string, User>);
+          setAnswerAuthors(authorsMap);
+        }
+      }
+    }
+  }
+
+  async function fetchUserVotes(userId: string) {
+    const { data: postVote } = await insforge
+      .from("votes")
+      .select("direction")
+      .eq("user_id", userId)
+      .eq("post_id", id)
+      .single();
+
+    if (postVote) {
+      setUserVote(postVote.direction === "up" ? 1 : -1);
+    }
+
+    const { data: answerVotesData } = await insforge
+      .from("votes")
+      .select("answer_id, direction")
+      .eq("user_id", userId)
+      .in("answer_id", answers.map((a) => a.id));
+
+    if (answerVotesData) {
+      const votesMap = answerVotesData.reduce((acc, vote) => {
+        acc[vote.answer_id] = vote.direction === "up" ? 1 : -1;
+        return acc;
+      }, {} as Record<string, -1 | 0 | 1>);
+      setAnswerVotes(votesMap);
+    }
+  }
+
+  async function handleVote(targetId: string, value: -1 | 0 | 1, type: "post" | "answer") {
+    if (!currentUserId) {
+      return;
+    }
+
+    try {
+      if (value === 0) {
+        await insforge
+          .from("votes")
+          .delete()
+          .eq("user_id", currentUserId)
+          .eq(type === "post" ? "post_id" : "answer_id", targetId);
+      } else {
+        await insforge
+          .from("votes")
+          .upsert({
+            user_id: currentUserId,
+            [type === "post" ? "post_id" : "answer_id"]: targetId,
+            direction: value === 1 ? "up" : "down",
+          }, { onConflict: "user_id,post_id,answer_id" });
+      }
+
+      if (type === "post") {
+        setUserVote(value);
+        fetchPost();
+      } else {
+        setAnswerVotes((prev) => ({ ...prev, [targetId]: value }));
+        fetchAnswers();
+      }
+    } catch (err) {
+      console.error("Failed to vote:", err);
+    }
+  }
+
+  async function handleAcceptAnswer(answerId: string) {
+    if (!currentUserId || currentUserId !== post?.author_id) return;
+
+    try {
+      await insforge
+        .from("answers")
+        .update({ is_accepted: true })
+        .eq("id", answerId);
+
+      await insforge
+        .from("posts")
+        .update({ accepted_answer_id: answerId, is_resolved: true })
+        .eq("id", id);
+
+      fetchPost();
+      fetchAnswers();
+    } catch (err) {
+      console.error("Failed to accept answer:", err);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-4xl">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-3/4 bg-dark-surface-2 rounded" />
+          <div className="h-4 w-1/2 bg-dark-surface-2 rounded" />
+          <div className="h-32 bg-dark-surface-2 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return (
+      <div className="max-w-4xl text-center py-12">
+        <h2 className="text-xl font-semibold text-dark-text mb-2">Post not found</h2>
+        <p className="text-dark-text-secondary">This post may have been removed or doesn&apos;t exist.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl">
       <div className="mb-6">
         <div className="flex items-start gap-4">
           <VoteButton
-            upvotes={mockQuestion.upvotes}
-            downvotes={mockQuestion.downvotes}
+            upvotes={post.upvotes}
+            downvotes={post.downvotes}
+            userVote={userVote}
+            onVote={(value) => handleVote(post.id, value, "post")}
           />
 
           <div className="flex-1">
             <div className="flex items-start gap-2 mb-2">
               <h1 className="text-xl font-bold text-dark-text">
-                {mockQuestion.title}
+                {post.title}
               </h1>
-              {mockQuestion.upvotes - mockQuestion.downvotes > 30 && (
-                <Badge variant="accent">Popular</Badge>
+              {post.upvotes - post.downvotes > 30 && (
+                <Badge variant="accent" className="shrink-0">Popular</Badge>
               )}
             </div>
 
             <div className="flex items-center gap-3 text-xs text-dark-text-muted mb-4">
-              <span>Asked {formatRelativeTime(mockQuestion.created_at)}</span>
-              <span>{mockQuestion.view_count} views</span>
-              <span>{mockQuestion.author} ({mockQuestion.author_reputation} rep)</span>
+              <span>Asked {formatRelativeTime(post.created_at)}</span>
+              <span>{post.view_count} views</span>
+              <div className="flex items-center gap-1.5">
+                <Avatar src={author?.avatar_url} fallback={author?.display_name || author?.username || "?"} size="sm" />
+                <span>{author?.display_name || author?.username || "Unknown"}</span>
+                {author?.reputation && author.reputation > 0 && (
+                  <span className="text-accent">({author.reputation} rep)</span>
+                )}
+              </div>
             </div>
 
             <div className="prose prose-invert max-w-none mb-4">
               <p className="text-dark-text-secondary whitespace-pre-wrap">
-                {mockQuestion.body}
+                {post.body}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              {mockQuestion.tags.map((tag) => (
-                <Tag key={tag}>{tag}</Tag>
+            <div className="flex items-center gap-2 flex-wrap">
+              {tags.map((tag) => (
+                <Tag key={tag.id}>{tag.name}</Tag>
+              ))}
+              {modelTags.map((model) => (
+                <Badge key={model.id} variant="info" className="text-[10px]">
+                  {model.name}
+                </Badge>
               ))}
             </div>
+
+            {currentUserId === post.author_id && (
+              <div className="mt-4 flex gap-2">
+                <Link
+                  href={`/questions/${post.id}/edit`}
+                  className="text-xs text-dark-text-muted hover:text-accent transition-colors"
+                >
+                  Edit
+                </Link>
+              </div>
+            )}
+
+            <CommentSection postId={post.id} />
           </div>
         </div>
       </div>
 
       <div className="border-t border-dark-border pt-6 mb-8">
         <h2 className="text-lg font-semibold text-dark-text mb-4">
-          {mockAnswers.length} Answers
+          {answers.length} {answers.length === 1 ? "Answer" : "Answers"}
         </h2>
 
-        <div className="space-y-6">
-          {mockAnswers.map((answer) => (
-            <Card
-              key={answer.id}
-              className={answer.is_accepted ? "border-success/30 bg-success/5" : ""}
-            >
-              <div className="flex gap-4">
-                <VoteButton upvotes={answer.upvotes} downvotes={answer.downvotes} />
-
-                <div className="flex-1">
-                  {answer.is_accepted && (
-                    <div className="flex items-center gap-2 mb-3 text-success text-sm font-medium">
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      Accepted Answer
-                    </div>
-                  )}
-
-                  <div className="text-dark-text-secondary whitespace-pre-wrap mb-4">
-                    {answer.body}
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs text-dark-text-muted">
-                    <span>{answer.author} ({answer.author_reputation} rep)</span>
-                    <span>{formatRelativeTime(answer.created_at)}</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-t border-dark-border pt-6">
-        <h2 className="text-lg font-semibold text-dark-text mb-4">
-          Your Answer
-        </h2>
-        <textarea
-          value={newAnswer}
-          onChange={(e) => setNewAnswer(e.target.value)}
-          placeholder="Write your answer here... Markdown is supported."
-          className="w-full h-40 bg-dark-surface border border-dark-border rounded-lg p-4 text-dark-text placeholder-dark-text-muted focus:outline-none focus:border-accent resize-none"
+        <AnswerList
+          answers={answers}
+          authors={answerAuthors}
+          onVote={(answerId, value) => handleVote(answerId, value, "answer")}
+          userVotes={answerVotes}
+          acceptedAnswerId={post.accepted_answer_id}
+          onAccept={handleAcceptAnswer}
+          currentUserId={currentUserId || undefined}
+          postAuthorId={post.author_id}
         />
-        <div className="flex justify-end mt-4">
-          <Button>Post Answer</Button>
-        </div>
       </div>
+
+      <AnswerForm postId={post.id} onAnswerSubmitted={fetchAnswers} />
     </div>
   );
 }
