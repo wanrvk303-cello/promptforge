@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@theme {
+  --color-dark-bg: #0a0a0b;
+  --color-dark-surface: #141416;
+  --color-dark-surface-2: #1c1c20;
+  --color-dark-border: #2a2a30;
+  --color-dark-border-hover: #3a3a42;
+  --color-dark-text: #e4e4e7;
+  --color-dark-text-secondary: #a1a1aa;
+  --color-dark-text-muted: #71717a;
+
+  --color-light-bg: #fafafa;
+  --color-light-surface: #ffffff;
+  --color-light-surface-2: #f4f4f5;
+  --color-light-border: #e4e4e7;
+  --color-light-border-hover: #d4d4d8;
+  --color-light-text: #18181b;
+  --color-light-text-secondary: #52525b;
+  --color-light-text-muted: #a1a1aa;
+
+  --color-accent: #f59e0b;
+  --color-accent-hover: #d97706;
+  --color-accent-muted: #f59e0b33;
+
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+  --color-info: #06b6d4;
+}
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-dark-bg text-dark-text;
+  }
+
+  .light body,
+  body.light {
+    @apply bg-light-bg text-light-text;
+  }
+}
+
+@layer utilities {
+  .surface {
+    @apply bg-dark-surface border-dark-border;
+  }
+
+  .light .surface {
+    @apply bg-light-surface border-light-border;
+  }
+
+  .surface-2 {
+    @apply bg-dark-surface-2 border-dark-border;
+  }
+
+  .light .surface-2 {
+    @apply bg-light-surface-2 border-light-border;
+  }
+
+  .text-secondary {
+    @apply text-dark-text-secondary;
+  }
+
+  .light .text-secondary {
+    @apply text-light-text-secondary;
+  }
+
+  .text-muted {
+    @apply text-dark-text-muted;
+  }
+
+  .light .text-muted {
+    @apply text-light-text-muted;
+  }
+
+  .border-default {
+    @apply border-dark-border;
+  }
+
+  .light .border-default {
+    @apply border-light-border;
+  }
+
+  .border-hover {
+    @apply border-dark-border-hover;
+  }
+
+  .light .border-hover {
+    @apply border-light-border-hover;
+  }
+}
